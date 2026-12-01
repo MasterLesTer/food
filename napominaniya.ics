@@ -1,0 +1,82 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Pitanie//RU
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Питание
+BEGIN:VEVENT
+UID:pitanie-0830@masterlester.github.io
+DTSTAMP:20261202T000000Z
+DTSTART:20261203T083000
+DURATION:PT15M
+RRULE:FREQ=DAILY
+SUMMARY:Завтрак — пора поесть
+DESCRIPTION:Открой «Питание»\, чтобы посмотреть\, что и сколько есть.
+URL:https://masterlester.github.io/food/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Завтрак — пора поесть
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pitanie-1130@masterlester.github.io
+DTSTAMP:20261202T000000Z
+DTSTART:20261203T113000
+DURATION:PT15M
+RRULE:FREQ=DAILY
+SUMMARY:Перекус — пора поесть
+DESCRIPTION:Открой «Питание»\, чтобы посмотреть\, что и сколько есть.
+URL:https://masterlester.github.io/food/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Перекус — пора поесть
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pitanie-1430@masterlester.github.io
+DTSTAMP:20261202T000000Z
+DTSTART:20261203T143000
+DURATION:PT15M
+RRULE:FREQ=DAILY
+SUMMARY:Обед — пора поесть
+DESCRIPTION:Открой «Питание»\, чтобы посмотреть\, что и сколько есть.
+URL:https://masterlester.github.io/food/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Обед — пора поесть
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pitanie-1730@masterlester.github.io
+DTSTAMP:20261202T000000Z
+DTSTART:20261203T173000
+DURATION:PT15M
+RRULE:FREQ=DAILY
+SUMMARY:Перекус — пора поесть
+DESCRIPTION:Открой «Питание»\, чтобы посмотреть\, что и сколько есть.
+URL:https://masterlester.github.io/food/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Перекус — пора поесть
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pitanie-2100@masterlester.github.io
+DTSTAMP:20261202T000000Z
+DTSTART:20261203T210000
+DURATION:PT15M
+RRULE:FREQ=DAILY
+SUMMARY:Ужин — пора поесть
+DESCRIPTION:Открой «Питание»\, чтобы посмотреть\, что и сколько есть.
+URL:https://masterlester.github.io/food/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Ужин — пора поесть
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

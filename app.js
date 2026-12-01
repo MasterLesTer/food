@@ -571,9 +571,7 @@ function vProfile() {
     <button class="icon-btn" data-a="mealDel" data-i="${i}" aria-label="Убрать приём">${ic('x')}</button></div>`).join('');
   h += `<div class="hint" id="shares">${shares === 100 ? 'Сумма долей: 100%' : `<span class="warn-t">Сумма долей: ${shares}% — лучше, чтобы было 100%</span>`}</div>
     <button class="btn ghost" data-a="mealAdd">${ic('plus')}Приём пищи</button></div>
-    <div class="section-title">${ic('bell')}Напоминания</div><div class="card">
-    <div class="hint" style="margin:0">Создаст файл с ежедневными напоминаниями в твоё время приёмов пищи. Открой его — iPhone предложит добавить события в Календарь. Если поменяешь время, удали старый календарь «Питание» и добавь файл заново.</div>
-    <button class="btn primary" data-a="ics">${ic('bell')}Напоминания в Календарь</button></div>
+    <div class="section-title">${ic('bell')}Напоминания</div><div class="card">${remindCard()}</div>
     <div class="section-title">Вес</div><div class="card">
     <div class="row" style="align-items:flex-end"><label class="field" style="margin-top:0"><span>Вес сегодня, кг</span><input class="inp" id="wIn" inputmode="decimal" placeholder="${fn(p.weight)}"></label>
     <button class="btn" style="flex:0 0 auto;width:auto;padding:12px 18px" data-a="weighIn">Записать</button></div>`;
@@ -596,19 +594,21 @@ function normCard(T) {
     ${T.tight ? `<div class="hint warn-t" style="margin:6px 0 0">При такой норме белки и жиры съедают все калории — на углеводы не остаётся.</div>` : ''}`;
 }
 
-/* ================= calendar file ================= */
-function makeIcs() {
-  const d = new Date(), stamp = d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const day = iso(d).replace(/-/g, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Pitanie//RU', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Питание'];
-  for (const m of sortedMeals()) {
-    const t = m.time.replace(':', '') + '00';
-    lines.push('BEGIN:VEVENT', `UID:pitanie-${m.id}-${uid()}`, `DTSTAMP:${stamp}`, `DTSTART:${day}T${t}`, 'DURATION:PT15M', 'RRULE:FREQ=DAILY',
-      `SUMMARY:${m.name} — пора поесть`, 'DESCRIPTION:Открой «Питание»\\, чтобы посмотреть\\, что и сколько есть.', `URL:${APP_URL}`,
-      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${m.name} — пора поесть`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+/* ================= calendar reminders =================
+   iPhone добавляет события в Календарь, только если .ics открыт в Safari по ссылке с сайта
+   (из «Файлов» он показывается как текст). Поэтому файл лежит на сайте: napominaniya.ics,
+   он собран скриптом tools/make_ics.py под время ниже. */
+const ICS_URL = APP_URL + 'napominaniya.ics';
+const ICS_TIMES = ['08:30', '11:30', '14:30', '17:30', '21:00'];
+function remindCard() {
+  const times = sortedMeals().map(m => m.time);
+  if (times.join() !== ICS_TIMES.join()) {
+    return `<div class="hint warn-t" style="margin:0">Файл напоминаний сделан для времени ${ICS_TIMES.join(', ')}, а в твоём режиме сейчас ${times.join(', ')}. Чтобы напоминания совпадали с режимом, файл нужно пересоздать под новое время.</div>`;
   }
-  lines.push('END:VCALENDAR');
-  return lines.join('\r\n') + '\r\n';
+  return `<div class="hint" style="margin:0">1. Скопируй ссылку.<br>2. Открой Safari (не это приложение), вставь ссылку в адресную строку и перейди.<br>3. iPhone покажет события «Питание» — нажми «Добавить всё».</div>
+    <div class="inp" style="margin-top:10px;font-size:14px;word-break:break-all;-webkit-user-select:all;user-select:all;min-height:0">${ICS_URL}</div>
+    <button class="btn primary" data-a="icsCopy">Скопировать ссылку</button>
+    <div class="hint">Напоминания будут приходить каждый день в ${ICS_TIMES.join(', ')}. Чтобы убрать их — в Календаре удали события «Питание».</div>`;
 }
 async function shareFile(name, text, type) {
   const file = new File([text], name, { type });
@@ -759,7 +759,12 @@ document.addEventListener('click', ev => {
       const v = num($('#wIn').value); if (!v || v < 30 || v > 300) { toast('Введи вес в килограммах'); return; }
       db.weights[today()] = v; db.profile.weight = v; db.profile.set = true; save(); break;
     }
-    case 'ics': shareFile('pitanie-napominaniya.ics', makeIcs(), 'text/calendar'); return;
+    case 'icsCopy': {
+      const done = () => toast('Ссылка скопирована — вставь её в Safari');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ICS_URL).then(done, () => toast('Не удалось скопировать — выдели ссылку пальцем'));
+      else toast('Выдели ссылку пальцем и скопируй');
+      return;
+    }
     case 'export': shareFile(`pitanie-backup-${today()}.json`, JSON.stringify(db), 'application/json'); return;
     case 'import': $('#file').value = ''; $('#file').click(); return;
     default: return;
