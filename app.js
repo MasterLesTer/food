@@ -571,7 +571,7 @@ function vProfile() {
     <button class="icon-btn" data-a="mealDel" data-i="${i}" aria-label="Убрать приём">${ic('x')}</button></div>`).join('');
   h += `<div class="hint" id="shares">${shares === 100 ? 'Сумма долей: 100%' : `<span class="warn-t">Сумма долей: ${shares}% — лучше, чтобы было 100%</span>`}</div>
     <button class="btn ghost" data-a="mealAdd">${ic('plus')}Приём пищи</button></div>
-    <div class="section-title">${ic('bell')}Напоминания</div><div class="card">${remindCard()}</div>
+    <div class="section-title">${ic('bell')}Напоминания</div><div class="card" id="remind">${remindCard()}</div>
     <div class="section-title">Вес</div><div class="card">
     <div class="row" style="align-items:flex-end"><label class="field" style="margin-top:0"><span>Вес сегодня, кг</span><input class="inp" id="wIn" inputmode="decimal" placeholder="${fn(p.weight)}"></label>
     <button class="btn" style="flex:0 0 auto;width:auto;padding:12px 18px" data-a="weighIn">Записать</button></div>`;
@@ -595,20 +595,34 @@ function normCard(T) {
 }
 
 /* ================= calendar reminders =================
-   iPhone добавляет события в Календарь, только если .ics открыт в Safari по ссылке с сайта
-   (из «Файлов» он показывается как текст). Поэтому файл лежит на сайте: napominaniya.ics,
-   он собран скриптом tools/make_ics.py под время ниже. */
-const ICS_URL = APP_URL + 'napominaniya.ics';
-const ICS_TIMES = ['08:30', '11:30', '14:30', '17:30', '21:00'];
+   Телефон добавляет события в Календарь только из .ics, открытого по ссылке с сервера
+   (файл, созданный внутри приложения, показывается как текст). Поэтому .ics собирает
+   маленький сервер на Cloudflare (папка worker/): время и названия приёмов передаются в ссылке.
+   Для Android с Google Календарём есть второй способ — ссылки Google на каждое событие. */
+const REMIND_URL = 'https://pitanie.ilyaaliev16.workers.dev/';   // сервер напоминаний (код — worker/worker.js)
+const UA = navigator.userAgent;
+const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/i.test(UA);
+const icsLink = dl => REMIND_URL + '?' + sortedMeals().map(m => 'm=' + m.time.replace(':', '') + '.' + encodeURIComponent(m.name)).join('&') + (dl ? '&dl=1' : '');
+function gcalLink(m) {
+  const [h, mi] = m.time.split(':').map(Number), d = parse(addDays(today(), 1));
+  const st = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, mi), en = new Date(st.getTime() + 15 * 60000);
+  const f = x => iso(x).replace(/-/g, '') + 'T' + pad(x.getHours()) + pad(x.getMinutes()) + '00';
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(m.name + ' — пора поесть') +
+    '&dates=' + f(st) + '/' + f(en) + '&recur=' + encodeURIComponent('RRULE:FREQ=DAILY') +
+    '&details=' + encodeURIComponent('Открой «Питание», чтобы посмотреть, что и сколько есть: ' + APP_URL);
+}
 function remindCard() {
-  const times = sortedMeals().map(m => m.time);
-  if (times.join() !== ICS_TIMES.join()) {
-    return `<div class="hint warn-t" style="margin:0">Файл напоминаний сделан для времени ${ICS_TIMES.join(', ')}, а в твоём режиме сейчас ${times.join(', ')}. Чтобы напоминания совпадали с режимом, файл нужно пересоздать под новое время.</div>`;
-  }
-  return `<div class="hint" style="margin:0">1. Скопируй ссылку.<br>2. Открой Safari (не это приложение), вставь ссылку в адресную строку и перейди.<br>3. iPhone покажет события «Питание» — нажми «Добавить всё».</div>
-    <div class="inp" style="margin-top:10px;font-size:14px;word-break:break-all;-webkit-user-select:all;user-select:all;min-height:0">${ICS_URL}</div>
-    <button class="btn primary" data-a="icsCopy">Скопировать ссылку</button>
-    <div class="hint">Напоминания будут приходить каждый день в ${ICS_TIMES.join(', ')}. Чтобы убрать их — в Календаре удали события «Питание».</div>`;
+  const meals = sortedMeals();
+  const note = `<div class="hint">Время: ${meals.map(m => esc(m.name) + ' ' + m.time).join(', ')}. Если поменяешь режим — сначала удали в Календаре старые события «… — пора поесть» (у каждого «Удалить все будущие»), потом добавь заново.</div>`;
+  const one = dl => REMIND_URL
+    ? `<a class="btn primary" href="${esc(icsLink(dl))}" target="_blank" rel="noopener">${ic('bell')}${dl ? 'Скачать файл для календаря' : 'Добавить в Календарь'}</a>`
+    : `<div class="hint warn-t">Сервер напоминаний ещё не подключён.</div>`;
+  const google = meals.map(m => `<a class="btn" href="${esc(gcalLink(m))}" target="_blank" rel="noopener">${esc(m.name)} · ${m.time}</a>`).join('');
+  if (IS_IOS) return `<div class="hint" style="margin:0">Откроется Safari и покажет события «Питание» — нажми «Добавить всё».</div>${one(false)}${note}`;
+  const v1 = `<div class="t2">Способ 1. Одним файлом</div><div class="hint" style="margin:4px 0 0">Скачается файл pitanie.ics — открой его из уведомления или «Загрузок» и выбери свой календарь. Подходит для календарей Samsung, Xiaomi и других, которые умеют открывать такие файлы.</div>${one(IS_ANDROID)}`;
+  const v2 = `<div class="t2" style="margin-top:18px">Способ 2. По одному в Google Календарь</div><div class="hint" style="margin:4px 0 0">Каждая кнопка открывает Google Календарь с готовым ежедневным событием — нажми «Сохранить». Оповещение придёт по настройкам Google Календаря (обычно за 10–30 минут), его можно поменять в событии.</div>${google}`;
+  return v1 + v2 + note;
 }
 async function shareFile(name, text, type) {
   const file = new File([text], name, { type });
@@ -759,12 +773,6 @@ document.addEventListener('click', ev => {
       const v = num($('#wIn').value); if (!v || v < 30 || v > 300) { toast('Введи вес в килограммах'); return; }
       db.weights[today()] = v; db.profile.weight = v; db.profile.set = true; save(); break;
     }
-    case 'icsCopy': {
-      const done = () => toast('Ссылка скопирована — вставь её в Safari');
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ICS_URL).then(done, () => toast('Не удалось скопировать — выдели ссылку пальцем'));
-      else toast('Выдели ссылку пальцем и скопируй');
-      return;
-    }
     case 'export': shareFile(`pitanie-backup-${today()}.json`, JSON.stringify(db), 'application/json'); return;
     case 'import': $('#file').value = ''; $('#file').click(); return;
     default: return;
@@ -818,6 +826,7 @@ function onInput(ev) {
       save();
       const s = db.profile.meals.reduce((a, x) => a + (+x.share || 0), 0), hEl = $('#shares');
       if (hEl) hEl.innerHTML = s === 100 ? 'Сумма долей: 100%' : `<span class="warn-t">Сумма долей: ${s}% — лучше, чтобы было 100%</span>`;
+      const rEl = $('#remind'); if (rEl) rEl.innerHTML = remindCard();
       return;
     }
   }

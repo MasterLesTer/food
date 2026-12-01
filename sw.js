@@ -1,5 +1,5 @@
 // Офлайн-режим: отдаём из кэша сразу, в фоне подтягиваем свежую версию.
-const CACHE = 'pitanie-v2';
+const CACHE = 'pitanie-v3';
 const FILES = ['./', 'index.html', 'styles.css', 'products.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
